@@ -430,5 +430,16 @@
     "documentation_component_install_verified": true,
     "dsp_changes": false,
     "native_tests_rerun": false
+  },
+  "scope": "Historical 0.1.0 checks, with separately dated 0.2.0 update",
+  "update_0_2_0": {
+    "date": "2026-11-27",
+    "native_tests_passed": 18,
+    "native_tests_seconds": 13.82,
+    "installed_modules": 17,
+    "help_parses": 21,
+    "staged_class_compilation": true,
+    "all_help_audio_renders": false,
+    "hosted_ci": "See GitHub Actions run for this commit"
   }
 }

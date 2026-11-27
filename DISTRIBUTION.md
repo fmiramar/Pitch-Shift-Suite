@@ -11,3 +11,7 @@ No scientific papers, unlicensed author reference recordings, music excerpts, ca
 Third-party product names are used only as source/dependency references. This project has no affiliation with or endorsement by Electro-Harmonix, MixWave or the cited researchers and manufacturers. No original-pedal firmware or licensed commercial plugin code is included.
 
 This file records a concrete licensing/package review, not a legal opinion or freedom-to-operate determination. No patent search or jurisdiction-specific clearance has been completed. Technical tests likewise do not certify broad audio quality or all real-time safety conditions. Those limits remain documented in the help and source sheets.
+
+## GitHub Actions binary candidates (0.2.0)
+
+Version-tag builds package the installed extension folders alongside the pinned Rubber Band and SuperCollider source checkouts under corresponding-source. The same draft release also contains a project source archive at the exact tag and SHA-256 checksums. Retain those sources and notices with redistribution. The vendored Signalsmith/Terrarium code and project build scripts are included in the project source archive. These build checks do not establish notarization, live-device safety, or completion of the scientific audit.

@@ -45,8 +45,8 @@
     },
     {
       "path": "DISTRIBUTION.md",
-      "sha256": "417053edae227643c955eb3163e5e6756235861bd12810be5193c698c753476d",
-      "bytes": 2437
+      "sha256": "c7d46adc71e31f5b69648b324ebe640d72cdaea9922fb782904ff396a913286f",
+      "bytes": 3013
     },
     {
       "path": "LICENSE",
@@ -75,8 +75,8 @@
     },
     {
       "path": "VALIDATION.json",
-      "sha256": "d67f2c19ce884648c90f32c67776082956f26f102fc17e878510d62c0d288fa3",
-      "bytes": 16983
+      "sha256": "92cc72c6c81afd587b3257d1d36963a754386b376047c7cc485ff4c36800a0c7",
+      "bytes": 17359
     },
     {
       "path": "VALIDATION.md",
