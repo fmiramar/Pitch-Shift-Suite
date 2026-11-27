@@ -1,12 +1,14 @@
 CLASS:: OCEANOctave
-summary:: Sinusoidal-matching octave-up pitch shifter
+summary:: OCEAN FFT-bin translation octave-up reference
 categories:: UGens>Pitch
 related:: Guides/PitchShiftSuite, Classes/PVIntegerOctave, Classes/ERBPhaseOctave, Classes/ERBSSBOctave
 
 DESCRIPTION::
-OCEANOctave is a sinusoidal-modeling octave doubler inspired by Juillerat's OCEAN (Online Chroma and Envelope Alignment Network) technique. It extracts prominent sinusoidal peaks frame-by-frame and doubles their frequencies while maintaining frame-to-frame phase continuity and matching spectral envelopes to preserve acoustic timbral warmth.
+OCEANOctave implements the octave-specific OCEAN formulation described by Thuillier: FFT bins move to twice their original indices, with a frame-dependent phase rotation, inverse transform and windowed overlap-add. It uses an actual 897-point DFT, a symmetric Hann window and a 224-sample hop. It does not detect or track sinusoidal peaks.
 
 Processing is monophonic. Fixed nominal transposition of +1 octave (2x frequency). Multi-channel expansion is supported via Arrays.
+
+This diagnostic configuration can produce strong amplitude modulation, mistuned or inharmonic partials and duplicated attacks. At 48 kHz a 440 Hz input peaks near 868.09 Hz instead of 880 Hz; even exact-bin tones retain sidebands. Recorded and synthetic outputs match the independent equation reconstruction, but exact reproduction of the thesis author's unavailable program remains unverified. The 896-sample overlap-add reference delay is not a fixed shifted transient latency. LowLatencySpectralShift uses a separate padded and demodulated OCEAN configuration.
 
 CLASSMETHODS::
 

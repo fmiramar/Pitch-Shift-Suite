@@ -15,9 +15,12 @@ class RubberBandEngine {
         void log(const char*,double,double) override {}
     };
 public:
-    RubberBandEngine(double rate,std::size_t block,int version,float ratio=1) :
+    // Initialization-only R2 transient selection: 0=Smooth (default), 1=Crisp.
+    RubberBandEngine(double rate,std::size_t block,int version,float ratio=1,int transients=0) :
         fifo_(validate(rate,block,version,ratio)), input_(block), scratch_(block), maxBlock_(block), ratio_(ratio) {
-        int options=RB::OptionProcessRealTime | RB::OptionThreadingNever | RB::OptionPitchHighConsistency | RB::OptionTransientsSmooth |
+        if(transients<0 || transients>1) throw std::invalid_argument("Invalid R2 transient mode");
+        int options=RB::OptionProcessRealTime | RB::OptionThreadingNever | RB::OptionPitchHighConsistency |
+                    (version==2 && transients==1 ? RB::OptionTransientsCrisp : RB::OptionTransientsSmooth) |
                     (version==2 ? RB::OptionEngineFaster : RB::OptionEngineFiner);
         engine_=std::make_unique<RB>(std::size_t(rate),1,std::make_shared<QuietLogger>(),options,1.,double(ratio));
         if (engine_->getEngineVersion()!=version) throw std::runtime_error("Wrong Rubber Band engine version");

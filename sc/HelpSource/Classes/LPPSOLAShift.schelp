@@ -1,0 +1,88 @@
+CLASS:: LPPSOLAShift
+summary:: Experimental monophonic covariance LPC residual pitch shifter
+categories:: UGens>Pitch
+related:: Classes/TDPSOLAShift, Classes/PeriodSynchronousShift
+
+DESCRIPTION::
+Estimates a spectral envelope, inverse filters the input, shifts the excitation with pitch-synchronous Hann grains, then resynthesizes through the envelope. Fixed preset: order16,30ms covariance frames,10ms hops, mono, fixed duration and pitchRatio. This is an original variant of the LP-PSOLA framework in Moulines and Charpentier1990 section2.4, not their sample-selective WCA implementation. GPL-3.0-or-later; no paper or third-party DSP code is bundled.
+
+An external fundamental-frequency guide and voiced/confidence controls are required. With the default guideHz0 the result is delayed dry. residualPeak searches absolute excitation peaks around the expected next epoch, with fractional interpolation. It trusts the external guide and does not estimate F0 or certify voicing. Default frequencyClock uses only the guide, without searching for epochs. Select mode: \residualPeak explicitly for the earlier peak-search behavior. Guide changes apply when received; external analysis latency is not compensated.
+
+Recorded guitar and piano comparisons still sound noisy or watery with residualPeak, both before and after transition protection. Instrument residual peaks can move substantially between cycles. frequencyClock was clearly preferred in the supplied listening comparisons and improves periodicity in most measured note segments, but one piano octave-down case retains the original pitch; it is not a general repair. Instrument sound quality remains experimental.
+
+SUBSECTION:: Timing and safety
+Scheduled delay is (round(0.03*sampleRate) made odd)+round(0.01*sampleRate)+8*ceil(sampleRate/65)+2*serverBlockSize+8 samples:7969 samples,166.02ms at48kHz/block64. Server buffers and asynchronous preparation add delay. Supported sample rates44.1–96kHz. All storage is prepared before processing; LPC arithmetic is double precision and the QR work is spread across input samples. Measured native callback cost is a local observation, not a universal deadline guarantee.
+
+Deficient or unstable LPC fits, invalid guides and unvoiced intervals fade to delayed dry over5ms. This means some signals remain unshifted. Native fitting rejects poles outside the10Hz bandwidth radius; the offline SVD prototype instead projects them. Tiny grain weights use a0.1 denominator floor to avoid amplifying excitation leakage; uncovered excitation is zero. Unity still traverses the residual/filter path when valid. An internal recursive value above16 or nonfinite resets synthesis and returns toward dry; this is a fault guard, not a limiter or proof of general time-varying stability. Invalid scalar configuration gives silence. Startup is silent while preparation runs. Inherited disposal-queue exhaustion can retain storage until server exit.
+
+Reported voiced/unvoiced or valid/invalid guide changes also trigger an anticipatory dry interval. Its radius is floor(frameSize/2)+hopSize+2*ceil(sampleRate/65),2678 samples (55.79ms) at48kHz. This covers both sides of the transition, followed by the5ms wet fade. It uses existing lookahead and adds no transport delay. Fully dry transition samples refresh synthesis history from delayed dry audio. This protects the observed residual/filter mismatch near voiced transitions; those passages remain unshifted. Correct voicing controls are essential: an always-voiced control with a sudden noise change still produced a peak4.56 in the audit. There is no universal transient bound or limiter.
+
+SUBSECTION:: Limits
+Experimental and monophonic. Requires a useful external guide and clear excitation peaks. Pure sine/chord fits may be rejected, and chords are not pitch-correct. Controlled octave-down tests pass; this does not repair TDPSOLAShift's separate octave-down limitation or establish general musical quality. Envelope errors, transient smearing, missed marks, attack tracking and unshifted fallback remain. No stereo linking, formant controls, duration changes or live ratio automation. The first listening pass found weak results on recorded instruments. The Stage6b transition guard addresses a specific spike; its sound still needs review. Live audio-device testing and non-macOS platforms remain unaudited.
+
+Free synths before ending an NRT render. Leaving a node alive reproduced a shutdown crash with the tested SC host; its cleanup unloads plugin libraries before deleting remaining graphs. Explicit node cleanup passes. This host issue is recorded separately from DSP checks and SC core is unchanged.
+
+CLASSMETHODS::
+METHOD:: ar
+ARGUMENT:: in
+Mono audio-rate input.
+ARGUMENT:: pitchRatio
+Scalar output/input frequency ratio0.5–2. Default1.5.
+ARGUMENT:: guideHz
+Scalar/control fundamental estimate65–1500Hz. Default0 disables shifting.
+ARGUMENT:: confidence
+Scalar/control guide confidence; at least0.6 and finite.
+ARGUMENT:: voiced
+Scalar/control voiced gate; greater than0.5 and finite. Unvoiced audio passes with the same transport delay.
+ARGUMENT:: mode
+Scalar frequencyClock (3, default) or residualPeak (1). These are LP-specific choices, not the TDPSOLAShift mode list. Recompile SynthDefs with the updated class to use the new default; existing compiled SynthDefs retain their stored mode.
+
+EXAMPLES::
+Each example stops after3.3 seconds. Use48kHz for these examples. A fixed guide is appropriate only for a known fixed fundamental.
+
+SUBSECTION:: Formant-filtered excitation, octave down
+code::
+(
+s.options.sampleRate = 48000;
+s.waitForBoot {
+    x = {
+        var input = Impulse.ar(300, 0, 0.00001);
+        var wet;
+        [600, 1500, 2500].do { |f, i|
+            var r = (pi.neg * [80, 120, 180][i] / SampleRate.ir).exp;
+            input = SOS.ar(input, 1, 0, 0, 2 * r * (2pi * f / SampleRate.ir).cos, r.squared.neg);
+        };
+        wet = LPPSOLAShift.ar(input, 0.5, 300);
+        (wet * EnvGen.kr(Env.linen(0.1, 3, 0.2), doneAction: 2)) ! 2
+    }.play;
+};
+)
+::
+
+SUBSECTION:: Excitation clock comparison
+code::
+(
+s.waitForBoot {
+    x = {
+        var input = Impulse.ar(300, 0, 0.05);
+        var wet = LPPSOLAShift.ar(input, 1.5, 300, mode: \frequencyClock);
+        (wet * EnvGen.kr(Env.linen(0.1, 3, 0.2), doneAction: 2)) ! 2
+    }.play;
+};
+)
+::
+
+SUBSECTION:: Explicit voiced gate
+code::
+(
+s.waitForBoot {
+    x = {
+        var input = Impulse.ar(300, 0, 0.05);
+        var voiced = LFPulse.kr(1, 0, 0.5);
+        var wet = LPPSOLAShift.ar(input, 1.5, 300, voiced: voiced);
+        (wet * EnvGen.kr(Env.linen(0.1, 3, 0.2), doneAction: 2)) ! 2
+    }.play;
+};
+)
+::
+For microphone/instrument use an independently installed F0 tracker, and pass its frequency, confidence and voiced outputs. Its frame delay and incorrect estimates affect attack tracking. No tracker dependency is installed with this component.

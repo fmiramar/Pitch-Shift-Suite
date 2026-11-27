@@ -4,9 +4,11 @@ categories:: UGens>Pitch
 related:: Guides/PitchShiftSuite, Classes/PitchShift, Classes/OLAStretchShift, Classes/SpectralHybridShift
 
 DESCRIPTION::
-WSOLAStretchShift is a Waveform-Similarity Overlap-Add pitch shifter based on the algorithm by Verhelst & Roelands. Unlike standard granular pitch shifters that splice grains at fixed intervals, WSOLA searches within a tolerance window for the optimal grain splice location using waveform cross-correlation. Splicing grains only where waveforms are in-phase prevents phase cancellation and amplitude flutter, producing smooth and natural time-domain pitch shifting with very low latency.
+WSOLAStretchShift uses waveform similarity to choose each grain's source position near the nominal position. This implementation searches within ±5 ms and compares 64 input samples using mean-removed normalized correlation against the preceding grain's natural continuation. Grain output launches remain on a fixed grid; source offsets vary. The chosen position is the best candidate under this short comparison, which does not guarantee that an entire grain matches well.
 
 Processing is monophonic; multichannel expansion applies over Arrays.
+
+Attacks and changing waveforms can produce warble, smearing, repetition and amplitude changes. Large changes between selected source offsets can occur even with high correlation scores. There is no transient lock or minimum-score acceptance gate. With default 40 ms grains/four overlaps, unity delay at 48 kHz is 2176 samples (45.33 ms), excluding preparation/device buffering. The search can improve steady tones over unaligned OLA without guaranteeing accurate or artifact-free instrument processing.
 
 CLASSMETHODS::
 
@@ -25,7 +27,7 @@ ARGUMENT:: overlaps
 Number of overlapping grains (scalar integer, default 4).
 
 ARGUMENT:: window
-Grain envelope window shape (scalar: 0 = Hann, 1 = Triangular). Default is 0.
+Grain envelope window shape (scalar: 0 = periodic Hann, 1 = sine). Default is 0.
 
 returns:: An audio-rate pitch-shifted signal.
 

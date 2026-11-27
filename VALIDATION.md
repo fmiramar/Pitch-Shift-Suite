@@ -24,3 +24,9 @@ The release scope defers the Phase 8 fitted candidate, A15 source research, full
 - Shared documentation component configured and installed locally through CMake. Installed guide and four WAV bytes match the source; original CC0 notices and source records are retained. Guitar is direct pickup; piano may retain room sound. Monophonic/polyphonic clips are assembled recorded-note patterns, not continuous performances.
 - Historical 14 native tests/45 class examples were not rerun: DSP is unchanged and those results belong to the earlier checkpoint. Class-help/audio/build/doc updates are packaging changes. No new platform/RT/patent clearance claim.
 - Original PDFs, private recordings, Phase 8 code and development history remain local. The earlier all-files-unchanged statement predates the explicitly requested README, CMake and help changes in this update.
+
+## 0.2.0 update — 2026-11-27
+
+Fresh macOS arm64 Release build succeeds for all19 UGens including optional Rubber Band and four period-synchronous engines. Historical checks above apply to0.1.0 only. Hosted CI and new package checks are recorded separately; this update does not complete Phase9.
+
+All18 native smoke tests pass (13.82s). Staged class compilation and all21 help documents parse successfully. The historical help example extractor does not support the revised A05 example layout; its attempted full render run stopped before rendering. No new all-help audio-render claim is made.

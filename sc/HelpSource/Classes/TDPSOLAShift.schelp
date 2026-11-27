@@ -1,0 +1,119 @@
+CLASS:: TDPSOLAShift
+summary:: Monophonic fractional pitch-marked overlap-add
+categories:: UGens>Pitch
+related:: Classes/PitchMarkDetect, Classes/PeriodSynchronousShift
+
+DESCRIPTION::
+Copies two-period windowed waveforms (Hann by default) at unity reading speed and maps synthesis marks to their nearest analysis mark. Default boundedOLA synthesis preserves the grain envelope with a peak bound; optional normalized synthesis divides by the window sum and fills sparse voiced coverage from delayed dry audio. Uses the same marker implementation as link::Classes/PitchMarkDetect::. This is a modern project variant of the Moulines–Charpentier PSOLA framework, not a reconstruction of their speech synthesizer or a polyphonic engine.
+
+Default lentBPF mode needs a fundamental near centerHz. Guided modes accept external F0, confidence and voiced signals at control rate; they search the audio for a landmark, rather than treating F0 as a phase timestamp. frequencyClock (mode3) is a comparison baseline: it advances from external F0 without searching for a waveform landmark. The clock starts on acquisition, reanchors after invalid guides or jumps above25 percent, and trusts the external confidence/voiced gate. It has no internal signal-based voicing check. No MIRa dependency is required for fixed guides or the BPF mode.
+
+SUBSECTION:: Latency and fallback
+Scheduled delay is 8*ceil(sampleRate/minHz)+2*serverBlockSize+8 samples: 6048 samples / 126 ms at 48 kHz, block64, minHz65. Async preparation and device buffers add startup/output delay. External F0 frame/hop lag also delays reliable tracking; it is not silently corrected by shifting the guide to an assumed frame centre.
+
+Unity ratio returns exact delayed dry. Rejected/unvoiced tracking blends to delayed dry over 5 ms. In normalized synthesis, window weights below0.1 are never divided; weights from0.1 to0.5 blend toward dry. Voicing decisions are transported with the same audio delay. This preserves unvoiced sound, which is not pitch shifted. Normalized sparse-coverage fallback can also retain unshifted sound.
+
+SUBSECTION:: Synthesis choices
+The default code::synthesis: \boundedOLA:: divides the accumulated grains by max(1, windowSum), without filling sparse voiced coverage with dry audio. This retains the window envelope that normalized synthesis can cancel during octave down. Mark detection, windows, scheduling, unity bypass, voicing fade and latency are unchanged. It is an original project option, not a correction to the paper's normalized OLA equation. Set code::synthesis: \normalized:: for normalized synthesis.
+
+Controlled Hann cases now have the requested doubled period, and the synthetic-vowel and guitar examples change from approximately220 to110 Hz and109.74 to54.85 Hz periodicity. This is not a guarantee of a convincing octave: the original harmonic may remain stronger, grain-envelope modulation and level/timbre changes can be audible, and sparse voiced coverage may become quiet. The user preferred boundedOLA in the six supplied comparisons; wider listening validation remains open. The two-period rectangular window still has an octave-down failure; modifiedHamming has nonzero boundary jumps. Prefer Hann for evaluating this option. This setting does not repair tracking or polyphony.
+
+SUBSECTION:: Window choices
+Scalar window symbols: hann (0, default), triangular (1), rectangular (2), modifiedHamming (3), rbjSmooth (4). All use two-period support with the selected synthesis policy. For offset u in input periods, modifiedHamming is 0.5+(23/54)*cos(pi*u), with half values at the exact endpoints. Its peak is25/27, not1; it has a nonzero boundary jump. rbjSmooth is 0.5+(9/16)*cos(pi*u)-(1/16)*cos(3*pi*u); it has flatter endpoints and a larger first sidelobe than Hann. Neither window changes the default, tracking, delay or synthesis selection.
+
+Rectangular retains the earlier two-period diagnostic, with half height at its endpoints; RBJ's paper instead compares a one-period rectangle. A controlled ratio1.5 test nearly canceled the target component with our rectangle and produced larger sample jumps. Window choice is not a musical quality ranking. The Stage4 measurements and this width distinction are recorded in the development checkpoint.
+
+SUBSECTION:: Limits
+Mono, fixed duration, fixed pitchRatio and detector configuration. Ratios0.5–2 are accepted, but exact octave-down is experimental: normalized copies of a periodic waveform can retain the original pitch, with a weak or absent lower fundamental. Default boundedOLA has the limits above; the initial listening preference does not establish reliable quality on arbitrary material. Transients smear; noisy correlation marks can drift in phase; chord tracking is unreliable and can falsely report voiced. Confidence is a heuristic, not a calibrated probability. No stereo linking, automatic BPF tuning, arbitrary duration or live ratio automation.
+
+Constructor/worker prepares storage; processing is bounded and native tests observe no ordinary C++ allocations. Actual callback deadlines, all allocation APIs and other platforms remain unaudited. Startup is silent during asynchronous preparation; inherited disposal-queue exhaustion can retain memory until server exit. Invalid configuration gives silence.
+
+SUBSECTION:: Sources and licensing
+Moulines and Charpentier (1990), Pitch-synchronous waveform processing techniques for text-to-speech synthesis using diphones, Speech Communication9,453–467, sections1.1–1.5. DOI10.1016/0167-6393(90)90021-Z. Lent1989 supplies the baseline BPF/crossing comparison. Bristow-Johnson1995, JAES43(5),340–352, sections5.4–5.5 supplies the two additional windows. Marker searches, confidence thresholds, fractional interpolation, causal delay, unity bypass and dry fallback are project choices. GPL-3.0-or-later; no paper text or third-party DSP code is bundled. See docs/algorithms/A18-td-psola.md in the development tree.
+
+CLASSMETHODS::
+METHOD:: ar
+ARGUMENT:: in
+Mono audio input.
+ARGUMENT:: pitchRatio
+Scalar fOut/fIn, 0.5–2; see octave-down limitation.
+ARGUMENT:: guideHz
+Scalar/control F0 in Hz. Required within minHz/maxHz in guided modes; ignored by lentBPF.
+ARGUMENT:: confidence
+Scalar/control external evidence. Values below0.6 or nonfinite disable tracking.
+ARGUMENT:: voiced
+Scalar/control gate; must exceed0.5 and be finite.
+ARGUMENT:: mode
+Scalar symbol: lentBPF, guidedPeak, guidedCorrelation or frequencyClock; enums0–3. frequencyClock is only available on the shifter. See PitchMarkDetect.
+ARGUMENT:: minHz
+Scalar lower bound, at least40 Hz. Determines buffer size and delay.
+ARGUMENT:: maxHz
+Scalar upper bound, at most2000 Hz, greater than minHz.
+ARGUMENT:: centerHz
+Scalar BPF center, default220 Hz; used only by lentBPF.
+ARGUMENT:: bandwidthHz
+Scalar per-resonator pole-decay bandwidth, default120 Hz; not the cascade's exact -3dB bandwidth.
+ARGUMENT:: searchRadius
+Scalar guided search half-width in periods, 0.05–0.3, default0.2.
+
+ARGUMENT:: window
+Scalar hann, triangular, rectangular, modifiedHamming or rbjSmooth; enums0–4. The last two require the Stage4b class and module. Rebuild SynthDefs with the matching class.
+
+ARGUMENT:: synthesis
+Scalar boundedOLA (1, default) or normalized (0). Existing twelve-input Stage4 SynthDefs keep normalized behavior with the new module. Select normalized explicitly with code::synthesis: \normalized::. See the synthesis and window limits above.
+
+EXAMPLES::
+Each example stops itself after3.3 seconds. Set48 kHz before boot.
+
+SUBSECTION:: Autonomous BPF near220 Hz
+code::
+(
+s.options.sampleRate = 48000;
+s.waitForBoot {
+    x = {
+        var input = SinOsc.ar(220, 0, 0.05);
+        var wet = TDPSOLAShift.ar(input, 1.5);
+        (wet * EnvGen.kr(Env.linen(0.1, 3, 0.2), doneAction: 2)) ! 2
+    }.play;
+};
+)
+::
+
+SUBSECTION:: Frequency-clock baseline with triangular window
+code::
+(
+s.options.sampleRate = 48000;
+s.waitForBoot {
+    x = {
+        var hz = SinOsc.kr(5, 0, 10, 220);
+        var input = SinOsc.ar(hz, 0, 0.05);
+        // Also try window: \modifiedHamming or \rbjSmooth in a new synth.
+        var wet = TDPSOLAShift.ar(input, 1.5, hz, mode: \frequencyClock, window: \triangular);
+        (wet * EnvGen.kr(Env.linen(0.1, 3, 0.2), doneAction: 2)) ! 2
+    }.play;
+};
+)
+::
+
+SUBSECTION:: Unvoiced delayed dry
+code::
+(
+s.options.sampleRate = 48000;
+s.waitForBoot {
+    x = {
+        var input = PinkNoise.ar(0.04) * Decay2.ar(Impulse.ar(4), 0.005, 0.15);
+        var wet = TDPSOLAShift.ar(input, 1.5, 220, voiced: 0, mode: \guidedPeak);
+        (wet * EnvGen.kr(Env.linen(0.1, 3, 0.2), doneAction: 2)) ! 2
+    }.play;
+};
+)
+::
+
+SUBSECTION:: Optional MIRa guide wiring
+When MIRa is separately installed, inside a synth use the actual Pitch2 outputs. hold:0 avoids a silently held estimate. Inspect octaveAmbiguity before choosing an optional veto: a fixed0.5 cutoff rejected a correct220 Hz guide in the96 kHz test. Frame4096 covers the low range at96 kHz. Its analysis lag remains part of onset tracking behavior.
+code::
+// var f = Pitch2.kr(input, minFreq: 65, maxFreq: 1000,
+//     frameSize: 4096, hop: 0.25, algorithm: \mpm, smooth: 0, hold: 0);
+// var wet = TDPSOLAShift.ar(input, 1.5, f[0], f[1],
+//     f[2], mode: \guidedCorrelation);
+::

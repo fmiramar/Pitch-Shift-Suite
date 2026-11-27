@@ -4,9 +4,11 @@ categories:: UGens>Pitch
 related:: Guides/PitchShiftSuite, Classes/RubberBandR3Shift, Classes/RubberBandLiveShift, Classes/SpectralHybridShift
 
 DESCRIPTION::
-RubberBandR2Shift is a real-time SuperCollider wrapper for the renowned Rubber Band library's R2 processing engine (Breakfast Quay). It combines multi-resolution phase-vocoder analysis with transient onset detection and phase locking, preserving sharp percussive attacks while delivering clean, transparent pitch transposition on complex polyphonic audio.
+RubberBandR2Shift is a real-time SuperCollider wrapper for Rubber Band's R2 processing engine (Breakfast Quay). It uses time ratio 1, high-consistency pitch processing, single-thread processing and Smooth transients by default. Smooth avoids component phase resets at transient points. The optional Crisp setting resets phases at detected transients, which can clarify attacks but can also introduce artifacts in sustained sounds. In the project's guitar/piano listening comparison, Smooth was preferred.
 
 Processing is monophonic; multichannel expansion applies over Arrays.
+
+The host adapter keeps a 250 ms output reserve in addition to managing the library's startup padding and trimming. Preparation can add startup silence. Recorded guitar and piano comparisons agree exactly with the same library and settings; this does not guarantee clean attacks for every source or ratio.
 
 CLASSMETHODS::
 
@@ -18,7 +20,15 @@ Audio-rate mono input signal.
 ARGUMENT:: ratio
 Pitch ratio multiplier (0.5 to 2.0). Default is 1.0.
 
+ARGUMENT:: transients
+Initialization-only selection: code::\smooth:: (default, numeric 0) or code::\crisp:: (numeric 1). Recreate the synth to change it. Existing two-input SynthDefs keep Smooth. This argument is specific to R2; R3 and LiveShift retain their two-input interfaces.
+
 returns:: An audio-rate pitch-shifted signal.
+
+code::
+RubberBandR2Shift.ar(input, 2, transients: \smooth);
+RubberBandR2Shift.ar(input, 2, transients: \crisp);
+::
 
 EXAMPLES::
 

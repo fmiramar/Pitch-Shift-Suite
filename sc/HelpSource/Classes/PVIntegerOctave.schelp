@@ -4,9 +4,11 @@ categories:: UGens>Pitch
 related:: Guides/PitchShiftSuite, Classes/OCEANOctave, Classes/ERBPhaseOctave, Classes/ERBSSBOctave
 
 DESCRIPTION::
-PVIntegerOctave is an integer octave-up phase vocoder based on Puckette's phase propagation principles. For integer shift ratios (such as frequency doubling, 2x), the phase vocoder unwrapping step can be mapped to exact integer phase multiples without fractional interpolation errors. This provides clean harmonic octave doubling for monophonic lines and polyphonic instruments.
+PVIntegerOctave implements fixed octave-up shifting using Thuillier's PV2 formulation: each spectral bin retains its magnitude and doubles its phase, followed by windowed reconstruction and decimation. The integer factor permits this operation without a phase-unwrapping accumulator.
 
 Processing is monophonic; multichannel expansion applies over Arrays. Latency is governed by the analysis window size.
+
+Short-window spectral interference can produce unwanted tones, noisy attacks and echo images. Recorded guitar and piano renders agree with the independent equation reconstruction, but that agreement does not establish clean audio. The two available window sizes retain these limitations; there is no arbitrary-ratio or octave-down mode.
 
 CLASSMETHODS::
 
@@ -16,7 +18,7 @@ ARGUMENT:: in
 Audio-rate mono input signal.
 
 ARGUMENT:: windowSize
-Analysis window size in samples (scalar, default 1169).
+Analysis window size in samples (scalar, default 1169; alternative 1161). Recreate the synth to change it.
 
 returns:: An audio-rate pitch-shifted signal.
 

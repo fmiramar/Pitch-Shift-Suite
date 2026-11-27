@@ -1,0 +1,78 @@
+CLASS:: PeriodSynchronousShift
+summary:: Monophonic Lent-style period-synchronous raw overlap-add
+categories:: UGens>Pitch
+related:: Classes/WSOLAStretchShift, Classes/SpectralHybridShift
+
+DESCRIPTION::
+Independent mono Lent-style implementation: two cascaded resonators detect descending integer zero crossings; two-input-period Hann wavelets are copied without resampling and launched at the shifted period. Finite input-period event scheduling follows the offline oracle during stable tracking. Real-time gap recovery reanchors the source timeline. Dense chords and noise examples below are negative controls, not supported polyphonic material.
+
+All arguments except audio are scalar and fixed for the instance. pitchRatio is fOut/fIn, from 0.5 to 2. centerHz and bandwidthHz configure the fundamental detector; defaults 220 and 120 suit a restricted source near 220 Hz. bandwidthHz describes each resonator's pole decay, not an exact combined -3dB bandwidth. minHz/maxHz bound accepted periods (40 to 2000 Hz, ordered). Rates 44.1 to 96 kHz; no automatic center tracking or external MIRa guide in this checkpoint.
+
+SUBSECTION:: Latency
+Fixed scheduled transport delay in samples is 6*floor(sampleRate/minHz)+2*serverBlockSize. Defaults at 48 kHz/block64: 4556 samples, 94.917 ms. This conservative buffer bound excludes asynchronous preparation/device buffering and does not describe every nonlinear transient. pitchRatio=1 uses an explicitly enhanced exact delayed dry path. Other ratios use raw, unnormalized Hann sums: gain changes with ratio and octave-down can have coverage gaps. No latency-matched dry fallback for unreliable tracking yet.
+
+SUBSECTION:: Limits
+Designed for monophonic periodic inputs. Fixed detector errors, transient smearing, waveform phase sensitivity, integer placement jitter, loss of tracking, octave-down gaps and gain modulation remain. Invalid gaps reanchor rather than replay unbounded stale segments. Storage and loop limits are prepared before callbacks, but no full deadline audit is claimed. Startup outputs silence while worker prepares; inherited emergency disposal-queue exhaustion can retain an instance until server exit. Recreate the synth to change configuration; invalid settings produce silence.
+
+SUBSECTION:: Sources and licensing
+Keith Lent (1989), An Efficient Method for Pitch Shifting Digitally Sampled Sounds, Computer Music Journal13(4),65–71, DOI10.2307/3679554. Hann coordinates corrected consistently with its two-period shape and RBJ1995 complementarity. Coefficients, rounding, boundary handling, unity bypass and recovery are project choices, not recovered original code. See Lent Pitch Shifter/RESEARCH_EVIDENCE.md in the development project. Project implementation GPL-3.0-or-later; SC interface notices apply. No paper PDF or third-party DSP implementation is bundled.
+
+CLASSMETHODS::
+METHOD:: ar
+ARGUMENT:: in
+Mono audio-rate input.
+ARGUMENT:: pitchRatio
+Scalar frequency multiplier, 0.5–2.
+ARGUMENT:: centerHz
+Scalar resonator frequency in Hz.
+ARGUMENT:: bandwidthHz
+Scalar per-section pole-decay bandwidth parameter.
+ARGUMENT:: minHz
+Scalar minimum accepted fundamental, at least40 Hz.
+ARGUMENT:: maxHz
+Scalar maximum accepted fundamental, at most2000 Hz and greater than minHz.
+
+EXAMPLES::
+Set the server to48 kHz before boot. Evaluate one example at a time; each frees itself after3.3 seconds. Chord/noise are failure-case demonstrations.
+
+SUBSECTION:: Monophonic sine
+code::
+(
+s.options.sampleRate = 48000;
+s.waitForBoot {
+    x = {
+        var input = SinOsc.ar(220, 0, 0.05);
+        var wet = PeriodSynchronousShift.ar(input, 1.5, 220, 120, 65, 1500);
+        (wet * EnvGen.kr(Env.linen(0.1, 3, 0.2), doneAction: 2)) ! 2
+    }.play;
+};
+)
+::
+
+SUBSECTION:: Chord negative control
+code::
+(
+s.options.sampleRate = 48000;
+s.waitForBoot {
+    x = {
+        var input = Mix(SinOsc.ar([220, 277.18, 329.63], 0, 0.02));
+        var wet = PeriodSynchronousShift.ar(input, 1.5, 220, 120, 65, 1500);
+        (wet * EnvGen.kr(Env.linen(0.1, 3, 0.2), doneAction: 2)) ! 2
+    }.play;
+};
+)
+::
+
+SUBSECTION:: Noise negative control
+code::
+(
+s.options.sampleRate = 48000;
+s.waitForBoot {
+    x = {
+        var input = PinkNoise.ar(0.04) * Decay2.ar(Impulse.ar(4), 0.005, 0.15);
+        var wet = PeriodSynchronousShift.ar(input, 1.5, 220, 120, 65, 1500);
+        (wet * EnvGen.kr(Env.linen(0.1, 3, 0.2), doneAction: 2)) ! 2
+    }.play;
+};
+)
+::

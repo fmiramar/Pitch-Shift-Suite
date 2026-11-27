@@ -13,6 +13,7 @@ struct ShiftState {
     double rate;
     int block;
     int version;
+    int transients;
     float ratio;
     int references; // One for preparation command, one for unit/deletion command; RT only.
     ShiftJob init, dispose;
@@ -20,7 +21,7 @@ struct ShiftState {
 static bool work(World*, void* data) {
     auto* job=static_cast<ShiftJob*>(data);
     if (job->prepare) {
-        try { job->engine=new pitch::RubberBandEngine(job->state->rate, job->state->block,job->state->version,job->state->ratio); }
+        try { job->engine=new pitch::RubberBandEngine(job->state->rate, job->state->block,job->state->version,job->state->ratio,job->state->transients); }
         catch (...) { job->engine=nullptr; }
     } else { delete job->engine; job->engine=nullptr; }
     return true;
@@ -52,11 +53,15 @@ static void initUnit(RubberBandUnit* unit,int version) {
     SETCALC(RubberBandUnit_next);
     ClearUnitOutputs(unit,1); // Do not advance spectral state during SC's constructor probe.
     if (INRATE(0)!=calc_FullRate || INRATE(1)==calc_FullRate) return;
+    // Old two-input SynthDefs retain Smooth. R3 keeps its existing interface.
+    if (version==2 && unit->mNumInputs>2 &&
+        (INRATE(2)!=calc_ScalarRate || (IN0(2)!=0.f && IN0(2)!=1.f))) return;
     auto* memory=RTAlloc(unit->mWorld,sizeof(ShiftState));
     if (!memory) return;
     auto* state=new(memory) ShiftState{};
     state->unit=unit; state->rate=SAMPLERATE; state->block=BUFLENGTH; state->references=2;
     state->version=version;state->ratio=pitch::RubberBandEngine::validRatio(IN0(1)) ? IN0(1) : 1.f;
+    state->transients=(version==2 && unit->mNumInputs>2) ? int(IN0(2)) : 0;
     state->init={state,nullptr,true}; state->dispose={state,nullptr,false};
     unit->state=state;
     if (DoAsynchronousCommand(unit->mWorld,nullptr,nullptr,&state->init,work,attach,retire,cleanup,0,nullptr)) {

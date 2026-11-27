@@ -11,8 +11,8 @@ external FFT/resampler package is selected. Source is unchanged.
 Rubber Band is GPL-2.0-or-later; a commercial licence is a separately negotiated
 alternative, not held or assumed here. Distributing binaries must satisfy the
 chosen licence and SC adapter obligations. A separate optional module is a build
-boundary, not a licensing exemption. Project contributions are GPL-3.0-or-later. See the root LICENSE,
-LICENSES.md, NOTICES.md and the upstream COPYING.
+boundary, not a licensing exemption. The project's original-code licence and
+release packaging remain unresolved. See the upstream COPYING and LICENSES.md.
 
 The first R2/R3 adapters use mono real-time mode, time ratio 1, pitch consistency
 mode and ratios 0.5–2. Output is buffered with a conservative 250 ms reserve;
@@ -20,7 +20,7 @@ this is added adapter delay, not a low-latency claim. Preparation and destructio
 use SC's async worker; extreme RT-pool exhaustion has the same retained-instance
 cleanup limitation as A01. Independent mono expansion does not link stereo phase.
 
-R2 selects `OptionTransientsSmooth`; the flag has no effect on R3. R3's lazy FFT
+R2 defaults to `OptionTransientsSmooth`; `RubberBandR2Shift.ar(in, ratio, transients: \crisp)` explicitly selects Crisp. The scalar setting is fixed at creation; symbols `\smooth`/`\crisp` map to0/1. Old two-input SynthDefs retain Smooth. The flag has no effect on R3, whose interface is unchanged. R3's lazy FFT
 state is exercised with non-silent input during preparation and then reset.
 Upstream preferred startup padding and output trimming precede the causal output
 reserve. At 48 kHz/block64, unity impulse peak delay measured 12000 samples for

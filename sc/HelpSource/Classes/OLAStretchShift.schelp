@@ -4,9 +4,11 @@ categories:: UGens>Pitch
 related:: Guides/PitchShiftSuite, Classes/PitchShift, Classes/WSOLAStretchShift
 
 DESCRIPTION::
-OLAStretchShift is a classic time-domain Overlap-Add (OLA) granular pitch shifter. It decomposes the incoming signal into short windowed grains, resampling grain playback while overlapping them at an interval that preserves original duration. Because it operates entirely in the time domain without FFT conversions, it features ultra-low latency and minimal CPU overhead. Best suited for speech, percussive sounds, and lo-fi textures; periodic tones may exhibit slight comb filtering.
+OLAStretchShift overlaps fixed windowed grains and reads each at the requested pitch ratio. Grain launch times follow a fixed grid without waveform alignment. This can cause strong cancellation, modulation, wrong dominant pitches and inharmonic output on instruments and periodic tones. The UGen is a diagnostic granular baseline; a nominal ratio does not guarantee pitch accuracy.
 
 Processing is monophonic; multichannel expansion applies over Arrays.
+
+Default grains are 40 ms with four overlaps. Unity delay at 48 kHz is 1936 samples (40.33 ms), excluding preparation/device buffering. Resampling uses a prepared windowed-sinc filter. Sharp attacks may be repeated or smeared. The grain and overlap controls are fixed at synth creation.
 
 CLASSMETHODS::
 
@@ -25,7 +27,7 @@ ARGUMENT:: overlaps
 Number of overlapping grains (scalar integer, default 4).
 
 ARGUMENT:: window
-Grain envelope window shape (scalar: 0 = Hann, 1 = Triangular). Default is 0.
+Grain envelope window shape (scalar: 0 = periodic Hann, 1 = sine). Default is 0.
 
 returns:: An audio-rate pitch-shifted signal.
 

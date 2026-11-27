@@ -1,0 +1,76 @@
+name: Build and release
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            platform: linux-x86_64
+          - os: macos-14
+            platform: macos-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: supercollider/supercollider
+          ref: 426edf6d8742e1cc3bd85b51ca0c4e595d37a903
+          path: build-deps/supercollider
+      - name: Configure
+        run: cmake --preset plugins-rubberband -DSC_SOURCE_DIR="${{ github.workspace }}/build-deps/supercollider"
+      - name: Build
+        run: cmake --build --preset plugins-rubberband --parallel 3
+      - name: Test
+        run: ctest --preset plugins-rubberband
+      - name: Stage
+        run: cmake --install build-plugins-rubberband --prefix stage/PitchShiftSuite
+      - name: Matching dependency source
+        run: |
+          mkdir -p stage/corresponding-source
+          cp -R build-plugins-rubberband/_deps/rubberband_source-src stage/corresponding-source/rubberband
+          cp -R build-deps/supercollider stage/corresponding-source/supercollider
+          rm -rf stage/corresponding-source/supercollider/.git
+      - name: Archive
+        run: |
+          mkdir -p dist
+          tar -czf dist/PitchShiftSuite-${{ matrix.platform }}.tar.gz -C stage PitchShiftSuite corresponding-source
+          python3 -c "import hashlib,pathlib; p=pathlib.Path('dist/PitchShiftSuite-${{ matrix.platform }}.tar.gz'); p.with_suffix(p.suffix+'.sha256').write_text(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PitchShiftSuite-${{ matrix.platform }}
+          path: dist/*
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs-${{ matrix.platform }}
+          path: build-plugins-rubberband/Testing/Temporary/
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: PitchShiftSuite-*
+          path: dist
+          merge-multiple: true
+      - name: Matching project source
+        run: |
+          git archive --format=tar.gz --prefix=PitchShiftSuite-source/ HEAD > dist/PitchShiftSuite-source.tar.gz
+          sha256sum dist/PitchShiftSuite-source.tar.gz > dist/PitchShiftSuite-source.tar.gz.sha256
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --draft --title "Pitch Shift Suite $GITHUB_REF_NAME" --notes-file CHANGELOG.md

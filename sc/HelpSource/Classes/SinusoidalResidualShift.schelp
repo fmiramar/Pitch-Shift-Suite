@@ -4,9 +4,11 @@ categories:: UGens>Pitch
 related:: Guides/PitchShiftSuite, Classes/SpectralHybridShift, Classes/PhaseLockedShift
 
 DESCRIPTION::
-SinusoidalResidualShift decomposes audio using the Spectral Modeling Synthesis (SMS) framework into deterministic sinusoidal partials (prominent frequency peaks) and a stochastic residual noise floor. Sinusoidal partials are tracked and pitch-shifted, while the residual noise component is preserved unshifted. This keeps breath, pick attacks, and bow friction natural, avoiding the 'chirpy' pitched-noise artifacts of conventional shifters.
+An experimental adaptation of Spectral Modeling Synthesis (SMS). It tracks up to64 prominent sinusoidal partials, shifts their frequencies, and synthesizes a separate stochastic residual at the original spectral positions. The residual is randomized resynthesis, not the original noise waveform.
 
-Ideal for monophonic acoustic instruments, voice, and guitar solos. Processing is monophonic; multichannel expansion applies over Arrays.
+The fixed2048-sample analysis window and peak-selection rules can reject or merge partials, especially on low notes. Track loss and repeated births can produce unstable timbre; untracked tonal energy can become unshifted noise. Attacks can smear or become noisy. Natural transient preservation and reliable polyphonic decomposition are not established, including on monophonic recordings.
+
+New tracks start at zero phase rather than the measured input phase. Ratio1 still resynthesizes the signal; it is not a bypass. The scheduling delay is2560 samples (53.33ms at48kHz), not a universal impulse or group delay. Supported rates are44.1 and48kHz. Processing is monophonic; multichannel expansion applies over Arrays.
 
 CLASSMETHODS::
 
@@ -19,7 +21,7 @@ ARGUMENT:: ratio
 Pitch ratio multiplier (0.5 to 2.0). Default is 1.0.
 
 ARGUMENT:: residual
-Level of the unshifted residual noise component (scalar, 0.0 to 1.0). Default is 1.0.
+Level of the unshifted stochastic residual (scalar, 0.0 to 1.0). Default is1.0. Set0 to hear the sinusoidal bank alone. This can expose missing partials; it does not repair the decomposition.
 
 returns:: An audio-rate pitch-shifted signal.
 

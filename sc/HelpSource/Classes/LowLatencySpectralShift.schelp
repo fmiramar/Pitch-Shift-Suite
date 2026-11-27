@@ -4,9 +4,11 @@ categories:: UGens>Pitch
 related:: Guides/PitchShiftSuite, Classes/SpectralHybridShift, Classes/PhaseLockedShift, Classes/WSOLAStretchShift
 
 DESCRIPTION::
-LowLatencySpectralShift is a fast frequency-domain pitch shifter designed specifically for live performance and interactive systems. By employing short asymmetric analysis windows and compact hop sizes, it minimizes algorithmic delay compared to large-window phase vocoders while still operating in the spectral domain.
+LowLatencySpectralShift adapts Juillerat's OCEAN frequency-domain method using a fixed 512-sample periodic Hann analysis window, 2048-sample synthesis transform and 64-sample hop. Supported sample rates are 44.1 and 48 kHz. Unity reconstruction is delayed by 512 samples (10.67 ms at 48 kHz), excluding preparation and device buffering; shifted transient delay can vary.
 
 Processing is monophonic; multichannel expansion applies over Arrays.
+
+This small-window configuration can produce audible modulation and substantial pitch errors, particularly on low notes and frequencies between analysis-bin centers. The original Java implementation reproduces these effects at the same settings. For example, a 440 Hz tone shifted up by a nominal octave peaks near 908.75 Hz instead of 880 Hz at 48 kHz. Treat this UGen as a diagnostic or creative shifter; low delay does not establish pitch accuracy or clean attacks.
 
 CLASSMETHODS::
 

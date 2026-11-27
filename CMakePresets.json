@@ -26,8 +26,13 @@
         "PITCH_BUILD_MULTIRATE": "ON",
         "PITCH_BUILD_SINUSOIDAL": "ON",
         "PITCH_BUILD_LOW_LATENCY": "ON",
-        "PITCH_BUILD_RUBBERBAND": "OFF"
-      }
+        "PITCH_BUILD_RUBBERBAND": "OFF",
+        "PITCH_BUILD_PERIOD_SYNCHRONOUS": "ON",
+        "PITCH_BUILD_TD_PSOLA": "ON",
+        "PITCH_BUILD_LP_PSOLA": "ON",
+        "PITCH_BUILD_FD_PSOLA": "ON"
+      },
+      "generator": "Ninja"
     },
     {
       "name": "plugins-rubberband",

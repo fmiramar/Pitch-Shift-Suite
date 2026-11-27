@@ -4,9 +4,13 @@ categories:: UGens>Pitch
 related:: Guides/PitchShiftSuite, Classes/ERBSSBOctave, Classes/PVIntegerOctave, Classes/OCEANOctave
 
 DESCRIPTION::
-ERBPhaseOctave is an auditory filterbank pitch doubler based on Thuillier's ERB-PS2 technique. The input signal is split into 43 complex-valued Gammatone-like subbands spaced according to the human ear's Equivalent Rectangular Bandwidth (ERB) scale. Inside each subband, instantaneous analytic phase is doubled, transposing all subband content up by exactly one octave before resynthesis through the conjugate filterbank. This provides rich, analog-style polyphonic octave doubling.
+An experimental implementation based on Thuillier's ERB-PS2 technique. It splits the input into43 complex second-order IIR bands spaced on the Equivalent Rectangular Bandwidth (ERB) scale. Each complex output z is transformed as z.squared / z.abs; twice the sum of the real parts forms the output. There is no separate synthesis filterbank.
 
-Processing is monophonic; multichannel expansion applies over Arrays. Fixed nominal ratio of 2.0 (+1 octave).
+Fixed nominal ratio2 (+1 octave). Isolated tones can produce a convincing octave, but multiple components within a band interact nonlinearly; this does not guarantee clean polyphonic doubling. Output gain varies strongly with frequency, including deep attenuation near some band crossovers.
+
+Narrow low-frequency bands ring and respond later than high-frequency bands. Attacks can smear and produce a downward chirp. At48kHz, linear analysis-band center delays range from about4.56 to90.03ms; the combined response to a single impulse peaks around3.92ms and reaches99% of its energy by70.40ms. These describe different measurements, not one fixed latency. Reducing this ringing would require a different filter/preset or transient strategy.
+
+Processing is monophonic; multichannel expansion applies over Arrays. No octave-down or arbitrary-ratio mode is provided.
 
 CLASSMETHODS::
 

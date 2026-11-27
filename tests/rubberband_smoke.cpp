@@ -75,6 +75,17 @@ int main() try {
         CHECK(allocations.load()==before);
         for (float x:output) CHECK(std::isfinite(x) && std::abs(x)<1);
     }
-    std::cout << "R2/R3 tone, silence, chord, impulse, variable blocks, aliasing and lifecycle passed; zero observed C++ new in process\n";
+    // Optional R2 Crisp remains prepared before processing; no new RT allocation.
+    for (float ratio : {.5f,1.f,2.f}) {
+        pitch::RubberBandEngine crisp(48000,64,2,ratio,1);
+        float input[64],output[64];auto before=allocations.load();
+        for (int pos=0;pos<96000;pos+=64) {
+            for(int j=0;j<64;++j) input[j]=pos<48000 ? float(.1*std::sin(tau*440*(pos+j)/48000)) : 0.f;
+            CHECK(crisp.process(input,output,64,ratio));
+            for(float x:output) CHECK(std::isfinite(x) && std::abs(x)<1);
+        }
+        CHECK(allocations.load()==before);
+    }
+    std::cout << "R2/R3 tone, silence, chord, impulse, variable blocks, aliasing and lifecycle; R2 Crisp allocation/finite checks passed; zero observed C++ new in process\n";
     return 0;
 } catch (const std::exception& error) { std::cerr << error.what() << '\n';return 1; }

@@ -1,6 +1,6 @@
 # Pitch Shift Suite
 
-15 independent pitch-shifting UGens for SuperCollider, covering spectral, time-domain, filterbank and multirate techniques. Includes an SCDoc guide and CC0 piano/guitar listening examples.
+19 independent pitch-shifting UGens for SuperCollider, covering spectral, time-domain, filterbank and multirate techniques. Includes an SCDoc guide and CC0 piano/guitar listening examples.
 
 This is research software. Several engines are experimental or diagnostic; supported ratios, latency and audio quality differ. See each UGen’s help before use.
 
@@ -10,6 +10,7 @@ This is research software. Several engines are experimental or diagnostic; suppo
 |---|---|
 | Signalsmith spectral processing | `SpectralHybridShift` |
 | Rubber Band (optional) | `RubberBandR2Shift`, `RubberBandR3Shift`, `RubberBandLiveShift` |
+| Period-synchronous (experimental, primarily monophonic) | `PeriodSynchronousShift`, `TDPSOLAShift`, `LPPSOLAShift`, `FDPSOLAShift` |
 | Time-domain overlap/add | `OLAStretchShift`, `WSOLAStretchShift` |
 | Phase vocoders | `PhaseLockedShift`, `PVIntegerOctave`, `OCEANOctave`, `LowLatencySpectralShift` |
 | Subband and multirate octaves | `ERBPhaseOctave`, `ERBSSBOctave`, `SubbandPhaseHalf`, `MultirateOctaveShift` |
@@ -28,11 +29,13 @@ ctest --preset plugins
 cmake --install build-plugins --prefix /path/to/stage
 ```
 
-For all 15 engines, use `plugins-rubberband` in the first three commands and install from `build-plugins-rubberband`. This downloads the pinned GPL Rubber Band dependency.
+For all 19 engines, use `plugins-rubberband` in the first three commands and install from `build-plugins-rubberband`. This downloads the pinned GPL Rubber Band dependency.
 
 Copy the staged component folders, including `PitchShiftSuite`, into SuperCollider’s user Extensions folder. Find that folder by evaluating `Platform.userExtensionDir`. Recompile the class library, then search Help for **Pitch Shift Suite**.
 
-This publication contains source. A macOS Intel binary release is deferred.
+GitHub Actions builds and tests Linux x86_64 and macOS Apple Silicon packages. Version tags create a draft release with binaries, matching source, and checksums. macOS Intel remains deferred.
+
+Version 0.2.0 adds the four period-synchronous engines, boundedOLA as the TD-PSOLA default (normalized remains available), frequencyClock as the LP-PSOLA default, and Smooth/Crisp selection for Rubber Band R2 (Smooth default). Existing spectral/filterbank engines retain their DSP defaults; their help now describes the investigated artifacts.
 
 ## Examples and documentation
 

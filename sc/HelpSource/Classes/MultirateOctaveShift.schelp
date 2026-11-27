@@ -4,9 +4,13 @@ categories:: UGens>Pitch
 related:: Guides/PitchShiftSuite, Classes/ERBPhaseOctave, Classes/SubbandPhaseHalf
 
 DESCRIPTION::
-MultirateOctaveShift is an octave shifter using cascaded multirate half-band decimation and interpolation filtering. By splitting the signal into octave frequency registers, it transposes audio up (+1 octave) or down (-1 octave) without phase vocoding or grain splicing artifacts, maintaining clean transient response and transparent harmonic balance.
+MultirateOctaveShift adapts the Terrarium phase-scaling octave engine. It decimates 48 kHz input to 8 kHz, processes 80 narrow complex bands, and interpolates the selected voice back to 48 kHz. Voices are +1, -1 or -2 octaves. Firmware EQ and dry mixing are not included.
 
-Processing is monophonic; multichannel expansion applies over Arrays. Supports sample rates from 44.1 kHz to 96 kHz (calibrated at 48 kHz).
+Processing is monophonic; multichannel expansion applies over Arrays. strong::48 kHz only::; other server sample rates produce silence. Configure the server at 48 kHz before running the examples. This is a bandwidth-limited effect: analysis centers span approximately 60-1685 Hz, with source FIR passbands designed around 1800 Hz input and 3600 Hz output.
+
+Narrow-band ringing smears attacks and changes harmonic balance. Rate conversion alone has a measured 191-sample peak delay (3.98 ms), but this is not total UGen latency. Complete-voice impulse 99%-energy times are approximately 84, 117 and 62 ms for voices 0, 1 and 2; musical transients depend on frequency and prior signal history. The source engine also rings. The port's quiet-state and square-root safeguards can change later octave-down phase branches after a quiet gap, so exact source waveform identity is not promised. No transient correction or transparent-polyphony claim is made.
+
+The recorded examples free their synth when PlayBuf finishes and therefore truncate the remaining tail. For complete decay comparisons, keep the synth alive after the source ends; the investigation player includes two seconds of silence for this purpose.
 
 CLASSMETHODS::
 
@@ -16,7 +20,7 @@ ARGUMENT:: in
 Audio-rate mono input signal.
 
 ARGUMENT:: voice
-Octave voice selection (scalar: 0 = +1 octave up, 1 = -1 octave down). Default is 0.
+Octave voice selection (scalar, initialization only: 0 = +1 octave, 1 = -1 octave, 2 = -2 octaves). Default is 0. Other values produce silence.
 
 returns:: An audio-rate pitch-shifted signal.
 

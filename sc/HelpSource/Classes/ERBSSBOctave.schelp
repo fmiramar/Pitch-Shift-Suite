@@ -4,9 +4,13 @@ categories:: UGens>Pitch
 related:: Guides/PitchShiftSuite, Classes/ERBPhaseOctave, Classes/PVIntegerOctave, Classes/OCEANOctave
 
 DESCRIPTION::
-ERBSSBOctave is an auditory filterbank octave doubler based on Thuillier's ERB-SSM2 technique. It decomposes the audio into 43 ERB psychoacoustic subbands and applies single-sideband frequency modulation in each band tuned to the band's center frequency. This produces a distinctive octave-up harmonic color with auditory-spaced sideband characteristics.
+An experimental implementation based on Thuillier's ERB-SSM2 technique. It uses 43 complex second-order IIR analysis bands, with the same filter coefficients as ERBPhaseOctave. Each band output is multiplied by a complex oscillator at that band's center frequency; twice the sum of the real parts forms the output.
 
-Processing is monophonic; multichannel expansion applies over Arrays. Fixed nominal ratio of 2.0 (+1 octave).
+The octave-up ratio is nominal. In a band centered at fc, an input frequency f becomes f+fc, not necessarily 2f. Overlapping filters can produce several translated copies of a single tone, causing detuning and audible beating. For example, at 48kHz a 443.97Hz crossover tone produces strong copies near 868.09 and 908.33Hz, with about 40.24Hz envelope modulation.
+
+The narrow analysis filters also smear attacks and ring, especially at low frequencies. This modulator does not remove their frequency-dependent delay. Its oscillators advance continuously during silence and across processing blocks, starting at phase zero on the engine's first processed sample. Impulse shape depends on arrival time relative to that clock, so there is no single fixed impulse delay.
+
+These are limitations of this diagnostic technique; accurate octave tuning and clean polyphonic transients are not guaranteed. Processing is monophonic; multichannel expansion applies over Arrays. No octave-down or arbitrary-ratio mode is provided.
 
 CLASSMETHODS::
 

@@ -1,0 +1,87 @@
+CLASS:: PitchMarkDetect
+summary:: Fractional monophonic pitch marks with explicit detection age
+categories:: UGens>Analysis
+related:: Classes/TDPSOLAShift, Classes/PeriodSynchronousShift
+
+DESCRIPTION::
+Five audio-rate outputs: [markImpulse, periodSamples, quality, voiced, markAgeSamples]. The one-sample impulse reports a newly accepted mark; its source timestamp is current sample index minus markAgeSamples. The impulse is a causal notification, not an impulse at the original fractional epoch. Age is nonzero only with a mark. Period/quality/voiced hold between accepted marks and clear when tracking is rejected. All times are relative to engine activation after asynchronous preparation.
+
+lentBPF detects interpolated descending crossings through two resonators, then checks raw-waveform cycle correlation. It does not detect glottal closure. guidedPeak predicts with external F0, searches for a positive waveform maximum, and refines it by a parabola. guidedCorrelation starts at a peak then maximizes demeaned normalized correlation against a previous cycle, using at most64 sample pairs per candidate. It can drift in phase. Both guided modes wait for the search region; their notification delay varies with period and radius.
+
+Accepted periods must fit the configured range; raw cycle correlation must reach0.65. A guide jump greater than25 percent resets acquisition. External confidence below0.6 or voiced at/below0.5 clears tracking. Guided F0 must be finite and in range. These safeguards reject some octave errors, but do not correct octave mistakes generally or classify polyphony. Quality is a heuristic, not a probability. Silence/DC produce no marks; noise and chords can still cause false voiced classifications.
+
+SUBSECTION:: Controls and resources
+Audio is mono. guideHz/confidence/voiced accept scalar or control rate. Other arguments are scalar: mode, range, BPF center/bandwidth and search radius. At44.1–96 kHz, minHz>=40, maxHz<=2000, minHz<maxHz, searchRadius0.05–0.3. Guided modes require an F0 source; default guide0 is valid only for autonomous lentBPF. BPF center220/bandwidth120 are fixed and do not follow guideHz.
+
+All buffers are prepared on the worker. Startup is silent and async; inherited disposal-queue exhaustion can retain memory until server exit. Do not treat the control-rate MIRa guide as a sample timestamp. No linked stereo marking or glottal-closure estimator is implemented. Project GPL-3.0-or-later; no MIRa source imported. Lent1989 motivates the BPF baseline; guided searches and thresholds are explicitly project enhancements.
+
+CLASSMETHODS::
+METHOD:: ar
+ARGUMENT:: in
+Mono audio.
+ARGUMENT:: guideHz
+Scalar/control F0; ignored by lentBPF.
+ARGUMENT:: confidence
+Scalar/control evidence, at least0.6 to track.
+ARGUMENT:: voiced
+Scalar/control gate, greater than0.5 to track.
+ARGUMENT:: mode
+lentBPF (0), guidedPeak (1), guidedCorrelation (2).
+ARGUMENT:: minHz
+Minimum F0, default65 Hz.
+ARGUMENT:: maxHz
+Maximum F0, default1500 Hz.
+ARGUMENT:: centerHz
+BPF center, default220 Hz.
+ARGUMENT:: bandwidthHz
+BPF per-section pole-decay bandwidth, default120 Hz.
+ARGUMENT:: searchRadius
+Guided search half-width as a fraction of a period, default0.2.
+RETURNS::
+Five audio channels: causal mark impulse, measured period, quality, voiced, and fractional age on each impulse.
+
+EXAMPLES::
+Input on the left, quiet mark-triggered pulses on the right. Each stops after3.3 seconds. These are diagnostic clicks, not resynthesized pitch-shifted audio.
+
+SUBSECTION:: BPF marks
+code::
+(
+s.options.sampleRate = 48000;
+s.waitForBoot {
+    x = {
+        var input = SinOsc.ar(220, 0, 0.04);
+        var m = PitchMarkDetect.ar(input);
+        [input, m[0] * 0.04] * EnvGen.kr(Env.linen(0.1, 3, 0.2), doneAction: 2)
+    }.play;
+};
+)
+::
+
+SUBSECTION:: Peak marks with known vibrato
+code::
+(
+s.options.sampleRate = 48000;
+s.waitForBoot {
+    x = {
+        var hz = SinOsc.kr(5, 0, 10, 220);
+        var input = SinOsc.ar(hz, 0, 0.04);
+        var m = PitchMarkDetect.ar(input, hz, mode: \guidedPeak);
+        [input, m[0] * 0.04] * EnvGen.kr(Env.linen(0.1, 3, 0.2), doneAction: 2)
+    }.play;
+};
+)
+::
+
+SUBSECTION:: Correlation marks
+code::
+(
+s.options.sampleRate = 48000;
+s.waitForBoot {
+    x = {
+        var input = Mix(SinOsc.ar([220, 440], 0, [0.035, 0.01]));
+        var m = PitchMarkDetect.ar(input, 220, mode: \guidedCorrelation);
+        [input, m[0] * 0.04] * EnvGen.kr(Env.linen(0.1, 3, 0.2), doneAction: 2)
+    }.play;
+};
+)
+::

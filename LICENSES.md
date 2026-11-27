@@ -21,3 +21,7 @@ Exceptions and inherited notices:
 Complete MIT copyright/permission/disclaimer texts are also collected in NOTICES.md, which is installed with each plugin component. Source revisions and modifications are recorded in third_party/*-sources.json and modules/rubberband/sources.json. Original mathematical implementations cite their sources in the help and docs/algorithms; publisher PDFs and unlicensed reference audio are excluded. Four documented CC0 demonstration recordings are included.
 
 SuperCollider headers and optional Rubber Band are separately obtained GPL dependencies. GPL-2.0-or-later material can be used under GPLv3; preserve the upstream notices and offer the corresponding source when distributing covered binaries. See NOTICES.md and DISTRIBUTION.md. No claim of a proprietary commercial license or patent clearance is made.
+
+## 0.2.0 additions
+
+PeriodSynchronousShift, PitchMarkDetect, TDPSOLAShift, LPPSOLAShift and FDPSOLAShift are project-authored GPL-3.0-or-later code. FDPSOLAShift also uses the existing MIT Signalsmith Linear FFT. No paper PDFs or third-party reference recordings are included.

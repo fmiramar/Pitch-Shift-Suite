@@ -1,0 +1,97 @@
+CLASS:: FDPSOLAShift
+summary:: Experimental monophonic spectral PSOLA with supplied excitation marks
+categories:: UGens>Pitch
+related:: Classes/PitchMarkDetect, Classes/LPPSOLAShift, Classes/TDPSOLAShift
+
+DESCRIPTION::
+Separates a cepstral magnitude envelope from each pitch-synchronous complex spectrum, modifies the source spectrum, restores the envelope and synthesizes with weighted overlap-add. Fixed four-period Hann analysis, fractional-origin Fourier phase shifts, ratios0.5–2 and65–1500Hz source periods. Accurate excitation marks are required; this UGen does not estimate F0 or voicing.
+
+compression linearly resamples real and imaginary spectrum components at k/pitchRatio. repetition repeats or skips the nearest source harmonic cells, preserving their local complex data. The exact cell rule is an original project variant of the qualitative elimination/repetition description in Moulines and Charpentier1990 section3. It is not a recovered author implementation. Both modes retain the Stage5d envelope settings and limitations. Compression leaves an unfilled upper band when lowering pitch.
+
+SUBSECTION:: Supplying marks
+marks must contain a positive one-sample audio-rate impulse per source epoch. markAge is the nonnegative age, in samples, of that epoch when its notification arrives. Use0 for an immediate mark, or PitchMarkDetect outputs0 and4 for notification and age. Its waveform landmark is not guaranteed to be a true excitation epoch. Control-rate trigger streams are rejected because a held positive value would generate repeated notifications. No marks gives delayed dry output. The first two valid marks establish the first period; later periods use consecutive timestamps. Invalid marks and gaps reset acquisition. Missing marks time out after2*ceil(sampleRate/65) samples without notification. Notification ages must not exceed that same bound.
+
+SUBSECTION:: Latency and boundaries
+The period-range check allows only the bounded rounding error of float notification ages at the65/1500Hz endpoints, then clamps the measured period to that range.
+
+Transport delay is16*ceil(sampleRate/65)+2*serverBlockSize+8 samples:11960 samples,249.17ms at48kHz/block64. Asynchronous preparation and device buffers add delay. FFT plans/storage are prepared before processing; ten spectral steps are spread across samples. Local timing observations are not a universal callback deadline guarantee.
+
+Voiced control must exceed0.5. Invalid/unvoiced/missing-mark states fade toward delayed dry over5ms. Poor grain coverage also blends toward dry without amplifying tiny Hann-square denominators. The spectral calculation is unchanged during full coverage. Unity still traverses the DSP path; no dry-unity shortcut is used. Startup remains silent until the worker finishes preparation and the transport delay elapses. Invalid scalar configuration gives silence.
+
+Free synths before ending an NRT render. The tested SC host can crash if it unloads a plugin before destroying a surviving node; explicit cleanup is used in these examples/tests. Inherited async disposal-queue exhaustion can retain memory until server exit.
+
+SUBSECTION:: Limits and provenance
+Experimental, mono, fixed pitchRatio/configuration and duration. The offline envelope error reached10.46dB for compression and4.82dB for repetition on controlled formants. Correct pitch does not establish formant accuracy or listening quality. Sparse harmonics, wrong epochs, spectral cell boundaries, transients, smoothing and unshifted fallback remain limitations. No polyphonic or stereo-coherence claim, automatic detector, hybrid mapping, formant control or high-frequency generation. No live-device or non-macOS validation is claimed.
+
+Original GPL-3.0-or-later code. Uses the suite's existing pinned Signalsmith Linear FFT under MIT; its notice is included. No paper or third-party DSP algorithm source is bundled. See the development A20 equation/policy sheet and Stage5e checkpoint.
+
+CLASSMETHODS::
+METHOD:: ar
+ARGUMENT:: in
+Mono audio-rate input.
+ARGUMENT:: pitchRatio
+Scalar output/input frequency ratio0.5–2; default1.5.
+ARGUMENT:: marks
+Positive one-sample audio notifications; scalar0 disables marking. Periods must correspond to65–1500Hz.
+ARGUMENT:: markAge
+Audio/control/scalar nonnegative notification age in samples. Default0.
+ARGUMENT:: voiced
+Scalar/control voiced gate. Nonfinite or values at most0.5 disable acquisition.
+ARGUMENT:: spectralMode
+Scalar compression (0, default) or repetition (1).
+
+EXAMPLES::
+Each example frees its synth after3.3 seconds. Known periodic excitation supplies exact marks here. A free-running oscillator is not an epoch detector for arbitrary recorded audio.
+
+SUBSECTION:: Formant-filtered excitation, compression mode
+code::
+(
+s.options.sampleRate = 48000;
+s.waitForBoot {
+    x = {
+        var marks = Impulse.ar(300);
+        var input = marks * 0.00001;
+        var wet;
+        [600, 1500, 2500].do { |f, i|
+            var r = (pi.neg * [80, 120, 180][i] / SampleRate.ir).exp;
+            input = SOS.ar(input, 1, 0, 0, 2 * r * (2pi * f / SampleRate.ir).cos, r.squared.neg);
+        };
+        wet = FDPSOLAShift.ar(input, 1.5, marks);
+        (wet * EnvGen.kr(Env.linen(0.1, 3, 0.2), doneAction: 2)) ! 2
+    }.play;
+};
+)
+::
+
+SUBSECTION:: Harmonic repetition, octave down
+code::
+(
+s.waitForBoot {
+    x = {
+        var marks = Impulse.ar(300);
+        var wet = FDPSOLAShift.ar(marks * 0.03, 0.5, marks, spectralMode: \repetition);
+        (wet * EnvGen.kr(Env.linen(0.1, 3, 0.2), doneAction: 2)) ! 2
+    }.play;
+};
+)
+::
+
+SUBSECTION:: Delayed notification with its original timestamp
+code::
+(
+s.waitForBoot {
+    x = {
+        var marks = Impulse.ar(300);
+        var delayedMarks = DelayN.ar(marks, 0.01, 80 * SampleDur.ir);
+        var wet = FDPSOLAShift.ar(marks * 0.03, 1.5, delayedMarks, 80);
+        (wet * EnvGen.kr(Env.linen(0.1, 3, 0.2), doneAction: 2)) ! 2
+    }.play;
+};
+)
+::
+With PitchMarkDetect independently installed, the connection inside a synth is:
+code::
+// var e = PitchMarkDetect.ar(input, guideHz, confidence, voiced, mode: \guidedCorrelation);
+// var wet = FDPSOLAShift.ar(input, 1.5, e[0], e[4], voiced);
+::
+External estimator delay and epoch errors remain part of the result; the notification age preserves the reported timestamp, not an assumed F0-frame timestamp.
