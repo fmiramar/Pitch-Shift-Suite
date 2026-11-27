@@ -18,6 +18,16 @@ This is research software. Several engines are experimental or diagnostic; suppo
 
 Octave-only engines do not support arbitrary pitch ratios. Some methods retain mistuning, transient smearing or incomplete polyphonic tracking. Stereo expansion uses independent mono processors. Full realtime and cross-platform validation remains open.
 
+## Lent-style pitch shifting and PSOLA
+
+The suite now includes our **Lent-style pitch shifter**, `PeriodSynchronousShift`, inspired by Lent’s 1989 period-synchronous method. It is accompanied by three related experimental implementations:
+
+- [`TDPSOLAShift`](sc/HelpSource/Classes/TDPSOLAShift.schelp): time-domain PSOLA; boundedOLA is the default, with normalized overlap/add retained as an alternative.
+- [`LPPSOLAShift`](sc/HelpSource/Classes/LPPSOLAShift.schelp): linear-prediction/residual PSOLA; frequencyClock is the default, with residualPeak retained.
+- [`FDPSOLAShift`](sc/HelpSource/Classes/FDPSOLAShift.schelp): frequency-domain PSOLA with externally guided pitch/epochs.
+
+These are independent project implementations, primarily for monophonic material. The PSOLA variants are related methods rather than reproductions of Lent’s algorithm. Recorded-sound quality varies; transient, tracking and timbre artifacts remain. See the [Lent-style UGen help](sc/HelpSource/Classes/PeriodSynchronousShift.schelp) and each variant’s help for controls and limits.
+
 ## Build and install
 
 Requires CMake 3.21+, a C++17 compiler and a [SuperCollider source checkout](https://github.com/supercollider/supercollider) matching your server. Tested locally on macOS Apple Silicon with SuperCollider 3.14.1.
